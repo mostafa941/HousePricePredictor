@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HomeVal — AI Property Valuation Egypt</title>
+  <meta name="description" content="Estimate Egyptian property prices instantly with AI. Trained on 30,000+ real listings from Cairo, Alexandria, and across Egypt." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="index.css" />
+  <!-- Chart.js for analytics -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ═══════════════ TOP BAR ═══════════════ -->
+<header class="topbar" id="topbar">
+  <div class="topbar-inner">
+    <!-- Logo -->
+    <div class="logo-group">
+      <div class="logo-dot" id="logoDot"></div>
+      <span class="logo-text" id="appName" data-key="app_name">HomeVal</span>
+    </div>
+
+    <!-- Tabs -->
+    <nav class="tabs-nav" role="tablist" aria-label="Main navigation">
+      <button class="tab-btn active" id="tabEstimator" role="tab" aria-selected="true"
+              aria-controls="pageEstimator" data-tab="estimator" data-key="tab_estimator">
+        <span class="tab-icon">🏠</span>
+        <span class="tab-label" data-key="tab_estimator">Estimator</span>
+      </button>
+      <button class="tab-btn" id="tabAnalytics" role="tab" aria-selected="false"
+              aria-controls="pageAnalytics" data-tab="analytics" data-key="tab_analytics">
+        <span class="tab-icon">📊</span>
+        <span class="tab-label" data-key="tab_analytics">Analytics</span>
+      </button>
+      <button class="tab-btn" id="tabChat" role="tab" aria-selected="false"
+              aria-controls="pageChat" data-tab="chat" data-key="tab_chat">
+        <span class="tab-icon">💬</span>
+        <span class="tab-label" data-key="tab_chat">AI Chat</span>
+      </button>
+      <button class="tab-btn" id="tabMarket" role="tab" aria-selected="false"
+              aria-controls="pageMarket" data-tab="market" data-key="tab_market">
+        <span class="tab-icon">🏢</span>
+        <span class="tab-label" data-key="tab_market">Market Listings</span>
+      </button>
+    </nav>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <button class="icon-btn" id="btnLang" aria-label="Toggle language" title="Switch language">عربي</button>
+      <div class="toolbar-divider"></div>
+      <button class="icon-btn" id="btnTheme" aria-label="Toggle theme" title="Toggle dark/light mode">☀ Light</button>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════ PAGES ═══════════════ -->
+<main class="pages-container">
+
+  <!-- ───── PAGE: ESTIMATOR ───── -->
+  <section class="page active" id="pageEstimator" role="tabpanel" aria-labelledby="tabEstimator">
+    <div class="estimator-layout">
+
+      <!-- SIDEBAR -->
+      <aside class="sidebar">
+        <!-- Model metrics -->
+        <div class="sidebar-section">
+          <h2 class="sidebar-section-title" data-key="model_metrics">Model Performance</h2>
+          <div class="metrics-grid" id="metricsGrid">
+            <div class="metric-tile" id="tileR2">
+              <div class="metric-value" id="metricR2">…</div>
+              <div class="metric-label" data-key="r2_label">R² Score</div>
+            </div>
+            <div class="metric-tile accent-mae" id="tileMae">
+              <div class="metric-value" id="metricMae">…</div>
+              <div class="metric-label" data-key="mae_label">Avg. Error</div>
+            </div>
+            <div class="metric-tile accent-cv" id="tileCv">
+              <div class="metric-value" id="metricCv">…</div>
+              <div class="metric-label" data-key="cv_label">CV Score</div>
+            </div>
+            <div class="metric-tile accent-data" id="tileData">
+              <div class="metric-value" id="metricData">…</div>
+              <div class="metric-label" data-key="samples_label">Dataset</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-divider"></div>
+
+        <!-- Result card -->
+        <div class="result-card" id="resultCard">
+          <div class="result-label" data-key="est_price">ESTIMATED PRICE</div>
+          <div class="result-price" id="priceDisplay">—</div>
+          <div class="result-range" id="rangeDisplay" data-key="enter_hint">Fill in the form and click Estimate</div>
+          <div class="result-confidence" data-key="confidence">Confidence Band  ±12%</div>
+          <div class="confidence-bar-track">
+            <div class="confidence-bar-fill" id="confBarFill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="sidebar-divider"></div>
+
+        <!-- Action buttons -->
+        <button class="btn-primary" id="btnEstimate" aria-label="Get price estimate" data-key="btn_estimate">
+          <span>✦</span> Estimate Price
+        </button>
+        <div class="btn-row">
+          <button class="btn-ghost" id="btnReset" data-key="btn_reset">Reset</button>
+          <button class="btn-ghost" id="btnRetrain" data-key="btn_retrain">⟳ Retrain</button>
+        </div>
+
+        <div style="flex:1"></div>
+
+        <div class="sidebar-footer">
+          <p data-key="footer">Trained on 10,000+ Egyptian property listings</p>
+          <p data-key="data_source">Sources: OLX Egypt · RealEstate.eg · Property Finder</p>
+        </div>
+      </aside>
+
+      <!-- MAIN FORM -->
+      <div class="form-area">
+        <div class="form-scroll-inner">
+
+          <h1 class="form-page-title" data-key="section_property">Property Details</h1>
+
+          <!-- Card 1: Measurements -->
+          <div class="form-card" id="cardMeasurements">
+            <h3 class="card-title" data-key="section_nums">Measurements &amp; Counts</h3>
+            <div class="fields-grid">
+
+              <div class="field-group">
+                <label class="field-label" for="fArea" data-key="f_area">Area (m²)</label>
+                <input type="number" id="fArea" class="field-input" value="120" min="20" max="5000" step="5" />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="fBedrooms" data-key="f_bedrooms">Bedrooms</label>
+                <select id="fBedrooms" class="field-select">
+                  <option>1</option><option selected>2</option><option>3</option><option>4</option>
+                  <option>5</option><option>6</option><option>7</option><option>8</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="fBathrooms" data-key="f_bathrooms">Bathrooms</label>
+                <select id="fBathrooms" class="field-select">
+                  <option selected>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="fFloor" data-key="f_floor">Floor Number</label>
+                <select id="fFloor" class="field-select">
+                  <option>0</option><option>1</option><option>2</option><option selected>3</option><option>4</option>
+                  <option>5</option><option>6</option><option>7</option><option>8</option><option>9</option>
+                  <option>10</option><option>12</option><option>15</option><option>18</option><option>20</option><option>24</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="fParking" data-key="f_parking">Parking Spaces</label>
+                <select id="fParking" class="field-select">
+                  <option>0</option><option selected>1</option><option>2</option><option>3</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="fAge" data-key="f_age">Building Age (yrs)</label>
+                <select id="fAge" class="field-select">
+                  <option>0</option><option>1</option><option>2</option><option>3</option>
+                  <option selected>5</option><option>7</option><option>10</option><option>15</option>
+                  <option>20</option><option>25</option><option>30</option><option>40</option><option>45</option>
+                </select>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Card 2: Quality -->
+          <div class="form-card" id="cardQuality">
+            <h3 class="card-title" data-key="section_quality">Quality &amp; Condition</h3>
+            <div class="fields-grid">
+
+              <div class="field-group">
+                <label class="field-label" for="fCondition" data-key="f_condition">Condition</label>
+                <select id="fCondition" class="field-select">
+                  <option>Needs Renovation</option><option>Fair</option><option selected>Good</option><option>New</option><option>Excellent</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="fFinishing" data-key="f_finishing">Finishing</label>
+                <select id="fFinishing" class="field-select">
+                  <option>Core &amp; Shell</option><option>Semi Finished</option><option selected>Fully Finished</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="fFurnished" data-key="f_furnished">Furnished</label>
+                <select id="fFurnished" class="field-select">
+                  <option selected>Unfurnished</option><option>Partially Furnished</option><option>Furnished</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="fView" data-key="f_view">View Type</label>
+                <select id="fView" class="field-select">
+                  <option selected>Street</option><option>City</option><option>Garden</option><option>Pool</option><option>Sea/Lake</option>
+                </select>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Card 3: Amenities -->
+          <div class="form-card" id="cardAmenities">
+            <h3 class="card-title" data-key="section_amenity">Amenities</h3>
+            <div class="toggles-grid">
+
+              <label class="toggle-item">
+                <div class="toggle-switch">
+                  <input type="checkbox" id="fPool" class="toggle-input" />
+                  <span class="toggle-knob"></span>
+                </div>
+                <span class="toggle-label" data-key="f_pool">Swimming Pool</span>
+              </label>
+
+              <label class="toggle-item">
+                <div class="toggle-switch">
+                  <input type="checkbox" id="fGym" class="toggle-input" />
+                  <span class="toggle-knob"></span>
+                </div>
+                <span class="toggle-label" data-key="f_gym">Gym</span>
+              </label>
+
+              <label class="toggle-item">
+                <div class="toggle-switch">
+                  <input type="checkbox" id="fSecurity" class="toggle-input" checked />
+                  <span class="toggle-knob"></span>
+                </div>
+                <span class="toggle-label" data-key="f_security">Security</span>
+              </label>
+
+              <label class="toggle-item">
+                <div class="toggle-switch">
+                  <input type="checkbox" id="fElevator" class="toggle-input" checked />
+                  <span class="toggle-knob"></span>
+                </div>
+                <span class="toggle-label" data-key="f_elevator">Elevator</span>
+              </label>
+
+              <label class="toggle-item">
+                <div class="toggle-switch">
+                  <input type="checkbox" id="fBalcony" class="toggle-input" checked />
+                  <span class="toggle-knob"></span>
+                </div>
+                <span class="toggle-label" data-key="f_balcony">Balcony</span>
+              </label>
+
+              <label class="toggle-item">
+                <div class="toggle-switch">
+                  <input type="checkbox" id="fCompound" class="toggle-input" />
+                  <span class="toggle-knob"></span>
+                </div>
+                <span class="toggle-label" data-key="f_compound">In Compound</span>
+              </label>
+
+            </div>
+          </div>
+
+          <!-- Card 4: Location -->
+          <div class="form-card" id="cardLocation">
+            <h3 class="card-title" data-key="f_location">Location</h3>
+            <div class="location-search-row">
+              <input type="search" id="locSearch" class="field-input location-search"
+                     placeholder="🔍  Type to filter locations…" data-placeholder-key="search_hint" />
+            </div>
+            <div class="location-list-wrap">
+              <ul class="location-list" id="locationList" role="listbox" aria-label="Select location">
+                <!-- populated by JS -->
+                <li class="loc-loading">Loading locations…</li>
+              </ul>
+            </div>
+          </div>
+
+        </div><!-- /form-scroll-inner -->
+      </div><!-- /form-area -->
+
+    </div><!-- /estimator-layout -->
+  </section>
+
+  <!-- ───── PAGE: ANALYTICS ───── -->
+  <section class="page" id="pageAnalytics" role="tabpanel" aria-labelledby="tabAnalytics">
+    <div class="analytics-container" id="analyticsContainer">
+      <div class="analytics-loading" id="analyticsLoading">
+        <div class="spinner"></div>
+        <p>Loading analytics…</p>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="kpi-strip hidden" id="kpiStrip">
+        <div class="kpi-card" id="kpiTotalListings">
+          <div class="kpi-value" id="kpiTotalVal">—</div>
+          <div class="kpi-label">Total Listings</div>
+        </div>
+        <div class="kpi-card" id="kpiAvgPrice">
+          <div class="kpi-value" id="kpiAvgPriceVal">—</div>
+          <div class="kpi-label">Average Price</div>
+        </div>
+        <div class="kpi-card" id="kpiMedianPrice">
+          <div class="kpi-value" id="kpiMedianVal">—</div>
+          <div class="kpi-label">Median Price</div>
+        </div>
+        <div class="kpi-card" id="kpiAvgArea">
+          <div class="kpi-value" id="kpiAvgAreaVal">—</div>
+          <div class="kpi-label">Avg. Area (m²)</div>
+        </div>
+        <div class="kpi-card" id="kpiLocations">
+          <div class="kpi-value" id="kpiLocVal">—</div>
+          <div class="kpi-label">Locations</div>
+        </div>
+      </div>
+
+      <!-- Charts grid -->
+      <div class="charts-section hidden" id="chartsSection">
+        <h2 class="section-heading">📈  Data Analysis</h2>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <h3 class="chart-title">Price Distribution</h3>
+            <canvas id="chartPriceDist"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3 class="chart-title">Top 10 Locations by Price</h3>
+            <canvas id="chartTopLocs"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3 class="chart-title">Bedrooms Distribution</h3>
+            <canvas id="chartBedrooms"></canvas>
+          </div>
+          <div class="chart-card">
+            <h3 class="chart-title">Property Type Mix</h3>
+            <canvas id="chartTypeDonut"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Model metrics strip -->
+      <div class="model-metrics-section hidden" id="modelMetricsSection">
+        <h2 class="section-heading">🤖  Model Performance</h2>
+        <div class="model-kpi-strip" id="modelKpiStrip">
+          <!-- populated by JS -->
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ───── PAGE: AI CHAT ───── -->
+  <section class="page" id="pageChat" role="tabpanel" aria-labelledby="tabChat">
+    <div class="chat-layout">
+
+      <!-- Chat header -->
+      <div class="chat-header">
+        <div class="chat-header-left">
+          <span class="chat-bot-avatar">🤖</span>
+          <div>
+            <div class="chat-bot-name">HomeVal AI Assistant</div>
+            <div class="chat-bot-subtitle">Egyptian Real Estate Expert</div>
+          </div>
+        </div>
+        <div class="chat-header-right">
+          <label class="field-label" for="groqKey" style="margin-bottom:0;font-size:0.75rem">Groq API Key</label>
+          <div class="groq-key-row">
+            <input type="password" id="groqKey" class="field-input groq-input"
+                   placeholder="gsk_..." value="" />
+            <button class="btn-ghost small" id="btnSaveKey">Save</button>
+            <span id="keyStatus" class="key-status"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Messages -->
+      <div class="chat-messages" id="chatMessages">
+        <!-- Welcome bubble -->
+        <div class="chat-bubble assistant">
+          <span class="bubble-avatar">🤖</span>
+          <div class="bubble-body">
+            <p>👋 Welcome to HomeVal AI! I'm your real estate expert. Ask me anything about property prices, neighborhoods, investment advice, or market trends in Egypt.</p>
+            <span class="bubble-time" id="welcomeTime"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input bar -->
+      <div class="chat-input-bar">
+        <div class="chat-input-inner">
+          <textarea id="chatInput" class="chat-textarea" rows="2"
+                    placeholder="Ask about Egyptian property prices…"></textarea>
+          <button class="btn-send" id="btnSend" aria-label="Send message">➤</button>
+        </div>
+        <p class="chat-hint">Press Enter to send · Shift+Enter for new line</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───── PAGE: MARKET LISTINGS ───── -->
+  <section class="page" id="pageMarket" role="tabpanel" aria-labelledby="tabMarket">
+    <div class="market-container">
+      <div class="market-header">
+        <h2 class="section-heading" data-key="market_title">Real Real Estate Listings</h2>
+        <p class="section-subtitle" data-key="market_subtitle">Directly from our cleaned dataset of 30,000+ Egyptian properties.</p>
+        
+        <div class="market-controls">
+          <div class="market-search-wrap">
+            <input type="text" id="marketSearch" class="field-input market-search" 
+                   placeholder="Search locations, finishing, or condition..." data-placeholder-key="market_search_hint">
+          </div>
+          <div class="market-info">
+            <span id="marketCount">Loading listings...</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="listings-table-wrap">
+        <table class="listings-table" id="listingsTable">
+          <thead>
+            <tr id="listingsHeader">
+              <!-- populated by JS -->
+            </tr>
+          </thead>
+          <tbody id="listingsBody">
+            <!-- populated by JS -->
+          </tbody>
+        </table>
+        
+        <div id="listingsLoading" class="table-loading">
+          <div class="spinner"></div>
+          <p>Fetching real market data...</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  <span id="statusText" data-key="loading">Loading model…</span>
+  <span class="statusbar-right">HomeVal · AI-Powered Property Valuation · Egypt</span>
+</div>
+
+<!-- TOAST NOTIFICATIONS -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

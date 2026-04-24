@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+.venv
+env/
+ENV/
+build/
+dist/
+*.spec
+
+# VS Code / IDE
+.vscode/
+.idea/
+.sixth/
+
+# Data/Models (Optional, but good to keep if small. The CSV is 4MB so it's fine)
+# If you want to exclude them, uncomment below:
+# HousePricePredictor/assets/*.csv
+# HousePricePredictor/models/*.pkl
+
+# OS
+.DS_Store
+Thumbs.db
